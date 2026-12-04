@@ -10,6 +10,7 @@ htmlcov/
 # Local data / secrets
 .env
 data/
+demo/.data/
 *.db
 *.sqlite
 *.sqlite3
