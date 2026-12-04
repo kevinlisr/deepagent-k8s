@@ -13,11 +13,18 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
+from dotenv import load_dotenv
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # 项目根目录（app 目录的上一级），用于定位 .env、skills、data 等资源
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+# pydantic-settings 只会把 .env 读取到 Settings 字段，不会把
+# ANTHROPIC_API_KEY / OPENAI_API_KEY 等第三方 SDK 使用的变量写入 os.environ。
+# 这里显式加载一次，确保 LangChain 模型客户端能读到 .env 中的 Key。
+# override=False：已经存在的系统环境变量优先，避免 .env 覆盖生产环境配置。
+load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 
 class Settings(BaseSettings):

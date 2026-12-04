@@ -11,8 +11,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+from dotenv import load_dotenv
+
 DEMO_ROOT = Path(__file__).resolve().parent
 PROJECT_ROOT = DEMO_ROOT.parent
+
+# 与 app/config.py 相同：把项目根目录 .env 中的模型 API Key 注入进程环境，
+# 这样 demo 复用的 LLM_MODEL / ANTHROPIC_API_KEY / OPENAI_API_KEY 能生效。
+load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 
 def _env_bool(name: str, default: bool) -> bool:
