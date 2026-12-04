@@ -1,5 +1,7 @@
 """Demo 框架运行配置。
 
+Demo 是独立项目：只读取 ``demo/.env``（或已存在的进程环境变量），
+不读取仓库根目录的 ``.env``，也不回退到主应用的 ``LLM_MODEL``。
 配置只保存“框架如何运行”，不保存用户身份、租户和权限。
 后者属于单次运行上下文，应由调用方在每次请求中传入。
 """
@@ -14,11 +16,9 @@ from typing import Literal
 from dotenv import load_dotenv
 
 DEMO_ROOT = Path(__file__).resolve().parent
-PROJECT_ROOT = DEMO_ROOT.parent
-
-# 与 app/config.py 相同：把项目根目录 .env 中的模型 API Key 注入进程环境，
-# 这样 demo 复用的 LLM_MODEL / ANTHROPIC_API_KEY / OPENAI_API_KEY 能生效。
-load_dotenv(PROJECT_ROOT / ".env", override=False)
+# 可通过 DEMO_ENV_FILE 指向其他文件；默认只加载 demo 自己的 .env
+DEMO_ENV_FILE = Path(os.getenv("DEMO_ENV_FILE", str(DEMO_ROOT / ".env")))
+load_dotenv(DEMO_ENV_FILE, override=False)
 
 
 def apply_provider_env_aliases() -> None:
@@ -71,10 +71,7 @@ class DemoConfig:
     """
 
     model: str | object = field(
-        default_factory=lambda: os.getenv(
-            "DEMO_MODEL",
-            os.getenv("LLM_MODEL", "anthropic:claude-sonnet-5-5"),
-        )
+        default_factory=lambda: os.getenv("DEMO_MODEL", "anthropic:claude-sonnet-5-5")
     )
     persistence: Literal["memory", "sqlite", "postgres"] = "memory"
     data_dir: Path = DEMO_ROOT / ".data"
@@ -91,11 +88,14 @@ class DemoConfig:
 
         常用变量：
 
-        - ``DEMO_MODEL``：模型标识，例如 ``openai:gpt-5.4``；
+        - ``DEMO_MODEL``：模型标识，例如 ``openai:deepseek-chat``；
         - ``DEMO_PERSISTENCE``：memory/sqlite/postgres；
         - ``DEMO_DATA_DIR``：本地数据目录；
+        - ``DEMO_ENV_FILE``：可选，自定义 Demo 环境文件路径；
         - ``CHECKPOINT_URL`` 与 ``STORE_URL``：PostgreSQL 连接串；
         - ``DEMO_DEBUG``：是否开启调试。
+
+        这些变量可以写在 ``demo/.env``，也可以通过进程环境变量传入。
         """
 
         return cls(

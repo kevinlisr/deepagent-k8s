@@ -205,7 +205,7 @@ app/
   main.py            # FastAPI + lifespan
   models.py          # SQLAlchemy 模型
   security.py        # PBKDF2、JWT、AES-256-GCM
-demo/                # 可复用 Deep Agents 框架 Demo（见 demo/README.md）
+demo/                # 可复用 Deep Agents 框架 Demo（独立配置 demo/.env，见 demo/README.md）
 skills/              # 8 个故障诊断 SOP
 deploy/              # RBAC 示例
 tests/               # 单元 + API + Agent + Demo 流程测试

@@ -1,0 +1,5 @@
+# Demo 独立运行时文件
+.env
+.data/
+__pycache__/
+*.pyc

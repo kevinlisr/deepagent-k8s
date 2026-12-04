@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import pytest
 
+from demo.config import DemoConfig
 from demo.scenarios.base import ApprovalRule, ScenarioSpec
 from demo.smoke_test import run_smoke_test
 
@@ -25,6 +26,15 @@ async def test_demo_hitl_flow_memory() -> None:
 async def test_demo_hitl_flow_sqlite() -> None:
     """SQLite 持久化模式下的完整 HITL 流程。"""
     await run_smoke_test("sqlite")
+
+
+def test_demo_model_config_is_independent(monkeypatch) -> None:
+    """Demo 只认 DEMO_MODEL，不回退到主应用 LLM_MODEL。"""
+
+    monkeypatch.delenv("DEMO_MODEL", raising=False)
+    monkeypatch.setenv("LLM_MODEL", "openai:project-only-model")
+    assert DemoConfig.from_env().model == "anthropic:claude-sonnet-5-5"
+
 
 
 def test_approval_tool_is_not_allowed_on_main_agent() -> None:

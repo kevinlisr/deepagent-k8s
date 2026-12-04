@@ -6,6 +6,10 @@ Skills、Memory 和审批规则。
 
 该目录可以作为一个独立 Demo 运行，也可以作为后续业务场景的复制模板。
 
+Demo 代码不导入主应用；模型配置只读 `demo/.env`，数据、Skills 和审计也都
+在 Demo 目录内。运行命令示例复用仓库根目录的 `.venv` 只是为了方便安装依赖，
+配置层面与主应用完全独立；复制 `demo/` 后也可以单独创建虚拟环境。
+
 当前交付形态是“后端核心 + 命令行交互”：
 
 - 不新增 Demo 前端页面；
@@ -46,6 +50,7 @@ Skills、Memory 和审批规则。
 
 ```text
 demo/
+  .env.example              # Demo 独立模型/运行配置模板（复制为 demo/.env）
   __init__.py               # 对外公共 API
   __main__.py               # CLI 入口，支持交互式审批
   builder.py                # 场景 → Deep Agent 的统一装配器
@@ -74,26 +79,44 @@ demo/
 .venv\Scripts\python.exe -m demo --list-scenarios
 ```
 
-### 3.2 配置模型
+### 3.2 配置模型（Demo 独立配置）
 
-默认读取 `DEMO_MODEL`，未配置时读取项目现有的 `LLM_MODEL`。
+Demo 是独立项目，只读取 **`demo/.env`** 或进程环境变量：
 
-Anthropic 示例：
+- 不读取仓库根目录的 `.env`；
+- 不回退到主应用的 `LLM_MODEL`；
+- Demo 的模型变量统一使用 `DEMO_MODEL`。
+
+首次运行先复制配置模板：
 
 ```powershell
-$env:DEMO_MODEL="anthropic:claude-sonnet-5-5"
-$env:ANTHROPIC_API_KEY="你的 API Key"
+Copy-Item demo\.env.example demo\.env
+```
+
+然后编辑 `demo\.env`。Anthropic 示例：
+
+```dotenv
+DEMO_MODEL=anthropic:claude-sonnet-5-5
+ANTHROPIC_API_KEY=你的 API Key
 ```
 
 OpenAI 示例：
 
-```powershell
-$env:DEMO_MODEL="openai:gpt-5.4"
-$env:OPENAI_API_KEY="你的 API Key"
-$env:OPENAI_API_BASE="https://api.openai.com/v1"
+```dotenv
+DEMO_MODEL=openai:gpt-5.4
+OPENAI_API_KEY=你的 API Key
+OPENAI_API_BASE=https://api.openai.com/v1
 ```
 
 DeepSeek 示例（OpenAI 兼容协议，需选择支持 tool calling 的模型）：
+
+```dotenv
+DEMO_MODEL=openai:deepseek-chat
+DEEPSEEK_API_KEY=你的 DeepSeek API Key
+DEEPSEEK_BASE_URL=https://api.deepseek.com/v1
+```
+
+也可以直接用 PowerShell 环境变量（优先级高于 `demo/.env`）：
 
 ```powershell
 $env:DEMO_MODEL="openai:deepseek-chat"
@@ -101,8 +124,14 @@ $env:DEEPSEEK_API_KEY="你的 DeepSeek API Key"
 $env:DEEPSEEK_BASE_URL="https://api.deepseek.com/v1"
 ```
 
-也可以把上述变量写进项目根目录的 `.env`。Deep Agents 依赖工具调用能力，
-请确认所选 DeepSeek 模型支持 function calling；通常使用 `deepseek-chat`。
+如需使用其他环境文件，可在启动前设置 `DEMO_ENV_FILE`：
+
+```powershell
+$env:DEMO_ENV_FILE="D:\configs\demo.env"
+```
+
+Deep Agents 依赖工具调用能力，请确认所选 DeepSeek 模型支持 function calling；
+通常使用 `deepseek-chat`。
 
 ### 3.3 进入命令行多轮对话
 
