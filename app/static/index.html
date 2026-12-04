@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!-- K8sOps Agent 单页控制台：登录、会话、审批、产物、Memory、Skills、审计。 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K8sOps Agent</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- 登录页 -->
+  <div id="loginView" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <div class="login-logo">K8s<span>Ops</span></div>
+      <h1>Kubernetes 智能运维 Agent</h1>
+      <p class="muted">先观测、再诊断、后变更；所有写操作均需人工审批。</p>
+      <label>用户名<input id="loginUsername" autocomplete="username" value="admin" /></label>
+      <label>密码<input id="loginPassword" type="password" autocomplete="current-password" /></label>
+      <button type="submit" class="primary">登录</button>
+      <div id="loginError" class="error-text"></div>
+    </form>
+  </div>
+
+  <!-- 主应用布局：左侧集群/会话，右侧对话与审批 -->
+  <div id="appView" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">K8s</span><span class="brand-ops">Ops</span>
+        <span class="brand-sub">Agent</span>
+      </div>
+
+      <!-- 集群选择与接入 -->
+      <div class="cluster-picker">
+        <select id="clusterSelect" title="选择集群"></select>
+        <button id="addClusterBtn" class="icon-btn" title="接入集群">＋</button>
+      </div>
+      <div id="clusterBadges" class="cluster-badges"></div>
+
+      <!-- 会话列表 -->
+      <button id="newThreadBtn" class="new-thread">＋ 新建会话</button>
+      <div class="thread-section-label">会话</div>
+      <div id="threadList" class="thread-list"></div>
+
+      <div class="sidebar-footer">
+        <div id="userLabel" class="user-label"></div>
+        <div class="footer-actions">
+          <button id="auditBtn" class="ghost-btn">审计</button>
+          <button id="skillsBtn" class="ghost-btn">技能</button>
+          <button id="logoutBtn" class="ghost-btn">退出</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="threadTitle">K8sOps Agent</h2>
+          <div id="threadMeta" class="thread-meta">选择或新建一个会话开始</div>
+        </div>
+        <div class="top-actions">
+          <button id="memoryBtn" class="ghost-btn" title="编辑当前集群的 Memory">Memory</button>
+          <button id="artifactsBtn" class="ghost-btn" title="查看当前会话产物">产物</button>
+        </div>
+      </header>
+
+      <!-- 消息区由 app.js 动态渲染 -->
+      <section id="messages" class="messages">
+        <div class="empty-state">
+          <h3>Kubernetes 智能运维</h3>
+          <p>可以直接提问，例如：</p>
+          <ul>
+            <li>“payment 命名空间的 checkout-api 一直重启，帮我看看。”</li>
+            <li>“把 team-a 的 checkout-api 扩到 5 个副本。”</li>
+            <li>“对 prod 集群做一次健康巡检。”</li>
+          </ul>
+          <p class="muted">涉及创建、修改、删除的操作会弹出审批卡片，由你确认后执行。</p>
+        </div>
+      </section>
+
+      <!-- 执行计划 / 审批卡片 / 执行中提示 -->
+      <div id="planPanel" class="plan-panel hidden"></div>
+      <div id="approvalPanel" class="approval-panel hidden"></div>
+      <div id="typingIndicator" class="typing hidden"><span></span><span></span><span></span> Agent 正在执行</div>
+      <form id="chatForm" class="composer">
+        <textarea id="chatInput" rows="1" placeholder="描述你的运维需求，Enter 发送，Shift+Enter 换行"></textarea>
+        <button id="cancelBtn" type="button" class="ghost-btn cancel-btn hidden">停止</button>
+        <button id="sendBtn" type="submit" class="primary send-btn">发送</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- 通用弹窗容器：内容由 app.js 注入 -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div id="modal" class="modal"></div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

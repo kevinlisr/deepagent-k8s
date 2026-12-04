@@ -1,0 +1,45 @@
+# 生产编排示例：应用 + PostgreSQL。
+# 使用前请通过环境变量覆盖 SECRET_KEY、ADMIN_PASSWORD、ANTHROPIC_API_KEY。
+services:
+  # 业务库、LangGraph checkpoint 和 Store 共用该实例
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: k8sops
+      POSTGRES_PASSWORD: k8sops # 仅示例；生产请改为强密码并通过 secret 注入
+      POSTGRES_DB: k8sops
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U k8sops -d k8sops"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: prod
+      SECRET_KEY: ${SECRET_KEY:-change-me-to-a-long-random-string-at-least-32-bytes}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      # SQLAlchemy 使用 psycopg3 驱动
+      DATABASE_URL: postgresql+psycopg://k8sops:k8sops@db:5432/k8sops
+      # LangGraph 使用原生 postgresql:// 连接串
+      CHECKPOINT_URL: postgresql://k8sops:k8sops@db:5432/k8sops
+      STORE_URL: postgresql://k8sops:k8sops@db:5432/k8sops
+      LLM_MODEL: ${LLM_MODEL:-anthropic:claude-sonnet-5-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      READ_ONLY_DEFAULT: ${READ_ONLY_DEFAULT:-true}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8000}
+    volumes:
+      - k8sops_data:/app/data
+
+volumes:
+  pgdata:
+  k8sops_data:
