@@ -90,7 +90,19 @@ OpenAI 示例：
 ```powershell
 $env:DEMO_MODEL="openai:gpt-5.4"
 $env:OPENAI_API_KEY="你的 API Key"
+$env:OPENAI_API_BASE="https://api.openai.com/v1"
 ```
+
+DeepSeek 示例（OpenAI 兼容协议，需选择支持 tool calling 的模型）：
+
+```powershell
+$env:DEMO_MODEL="openai:deepseek-chat"
+$env:DEEPSEEK_API_KEY="你的 DeepSeek API Key"
+$env:DEEPSEEK_BASE_URL="https://api.deepseek.com/v1"
+```
+
+也可以把上述变量写进项目根目录的 `.env`。Deep Agents 依赖工具调用能力，
+请确认所选 DeepSeek 模型支持 function calling；通常使用 `deepseek-chat`。
 
 ### 3.3 进入命令行多轮对话
 

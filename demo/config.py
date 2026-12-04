@@ -21,6 +21,19 @@ PROJECT_ROOT = DEMO_ROOT.parent
 load_dotenv(PROJECT_ROOT / ".env", override=False)
 
 
+def apply_provider_env_aliases() -> None:
+    """兼容 OpenAI 兼容网关（含 DeepSeek）的环境变量命名。"""
+    if os.getenv("OPENAI_BASE_URL") and not os.getenv("OPENAI_API_BASE"):
+        os.environ["OPENAI_API_BASE"] = os.environ["OPENAI_BASE_URL"]
+    if os.getenv("DEEPSEEK_API_KEY") and not os.getenv("OPENAI_API_KEY"):
+        os.environ["OPENAI_API_KEY"] = os.environ["DEEPSEEK_API_KEY"]
+    if os.getenv("DEEPSEEK_BASE_URL") and not os.getenv("OPENAI_API_BASE"):
+        os.environ["OPENAI_API_BASE"] = os.environ["DEEPSEEK_BASE_URL"]
+
+
+apply_provider_env_aliases()
+
+
 def _env_bool(name: str, default: bool) -> bool:
     """读取布尔环境变量，兼容常见的是/否写法。"""
 

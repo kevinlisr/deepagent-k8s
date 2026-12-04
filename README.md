@@ -97,7 +97,12 @@ ANTHROPIC_API_KEY=你的模型API Key
 # 如使用 OpenAI 兼容模型：
 # LLM_MODEL=openai:gpt-5.4
 # OPENAI_API_KEY=...
-# OPENAI_BASE_URL=...
+# OPENAI_API_BASE=https://api.openai.com/v1
+
+# 如使用 DeepSeek（OpenAI 兼容协议）：
+# LLM_MODEL=openai:deepseek-chat
+# DEEPSEEK_API_KEY=...
+# DEEPSEEK_BASE_URL=https://api.deepseek.com/v1
 ```
 
 默认模型为 `anthropic:claude-sonnet-5-5`，也可配置任何支持 tool calling 的模型。

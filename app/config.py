@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
@@ -25,6 +26,25 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # 这里显式加载一次，确保 LangChain 模型客户端能读到 .env 中的 Key。
 # override=False：已经存在的系统环境变量优先，避免 .env 覆盖生产环境配置。
 load_dotenv(PROJECT_ROOT / ".env", override=False)
+
+
+def apply_provider_env_aliases() -> None:
+    """兼容不同 provider SDK 的环境变量命名。
+
+    - langchain-openai 1.8.x 读取 ``OPENAI_API_BASE``，而部分文档使用
+      ``OPENAI_BASE_URL``；这里把后者同步为前者。
+    - DeepSeek 使用 OpenAI 兼容协议，允许直接写 DEEPSEEK_API_KEY /
+      DEEPSEEK_BASE_URL，避免用户同时维护两套变量。
+    """
+    if os.getenv("OPENAI_BASE_URL") and not os.getenv("OPENAI_API_BASE"):
+        os.environ["OPENAI_API_BASE"] = os.environ["OPENAI_BASE_URL"]
+    if os.getenv("DEEPSEEK_API_KEY") and not os.getenv("OPENAI_API_KEY"):
+        os.environ["OPENAI_API_KEY"] = os.environ["DEEPSEEK_API_KEY"]
+    if os.getenv("DEEPSEEK_BASE_URL") and not os.getenv("OPENAI_API_BASE"):
+        os.environ["OPENAI_API_BASE"] = os.environ["DEEPSEEK_BASE_URL"]
+
+
+apply_provider_env_aliases()
 
 
 class Settings(BaseSettings):
