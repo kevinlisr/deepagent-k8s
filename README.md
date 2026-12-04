@@ -116,6 +116,14 @@ ANTHROPIC_API_KEY=你的模型API Key
 
 默认管理员：`admin / admin123`。首次启动后请立即通过 `.env` 修改，或使用管理员账号创建新用户并禁用默认密码。
 
+> **注意**：`ADMIN_USERNAME` / `ADMIN_PASSWORD` 只在首次启动、数据库中不存在该用户时用于创建管理员。修改 `.env` 不会自动覆盖已有管理员的密码。如果登录提示“用户名或密码错误”，执行：
+>
+> ```bash
+> .venv/Scripts/python.exe scripts/reset_admin_password.py
+> ```
+>
+> 按提示输入新密码即可。不要为了重置密码删除 `data/`，否则会丢失集群、会话和审计数据。
+
 ### 3.4 测试
 
 ```bash

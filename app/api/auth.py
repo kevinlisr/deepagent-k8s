@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,6 +12,8 @@ from app.api.deps import get_current_user, get_session, require_admin
 from app.models import User
 from app.schemas import LoginRequest, TokenResponse, UserCreate, UserOut
 from app.security import create_access_token, hash_password, verify_password
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -23,6 +27,8 @@ def login(payload: LoginRequest, request: Request, session: Session = Depends(ge
     """
     user = session.scalar(select(User).where(User.username == payload.username))
     if user is None or not user.is_active or not verify_password(payload.password, user.password_hash):
+        # 只记录用户名，绝不记录密码；便于排查“数据库密码与 .env 不一致”
+        logger.warning("Login failed for username=%r", payload.username)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="用户名或密码错误"
         )

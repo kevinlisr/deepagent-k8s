@@ -80,18 +80,22 @@ function authHeaders(json = false) {
   return headers;
 }
 
-/** 统一 API 请求：自动带 JWT、解析错误、401 时退出登录。 */
+/** 统一 API 请求：自动带 JWT、解析错误、401 时退出登录。
+ *
+ * `skipAuthRedirect: true` 用于登录接口本身：
+ * 登录失败的 401 是“用户名或密码错误”，不能当成会话过期处理。
+ */
 async function api(path, options = {}) {
-  const opts = { ...options, headers: { ...authHeaders(false), ...(options.headers || {}) } };
+  const { skipAuthRedirect = false, ...requestOptions } = options;
+  const opts = {
+    ...requestOptions,
+    headers: { ...authHeaders(false), ...(requestOptions.headers || {}) },
+  };
   if (opts.body !== undefined && !(opts.body instanceof FormData)) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(opts.body);
   }
   const response = await fetch(`${API}${path}`, opts);
-  if (response.status === 401) {
-    logout();
-    throw new Error("登录已过期，请重新登录");
-  }
   if (!response.ok) {
     let detail = `请求失败 (${response.status})`;
     try {
@@ -99,7 +103,11 @@ async function api(path, options = {}) {
       if (typeof payload.detail === "string") detail = payload.detail;
       else if (payload.detail) detail = JSON.stringify(payload.detail);
     } catch {
-      /* ignore */
+      /* 响应不是 JSON 时保留默认错误 */
+    }
+    if (response.status === 401 && !skipAuthRedirect) {
+      logout();
+      throw new Error("登录已过期，请重新登录");
     }
     throw new Error(detail);
   }
@@ -132,6 +140,7 @@ async function login(event) {
   try {
     const payload = await api("/auth/login", {
       method: "POST",
+      skipAuthRedirect: true,
       body: {
         username: $("#loginUsername").value.trim(),
         password: $("#loginPassword").value,
@@ -142,7 +151,13 @@ async function login(event) {
     localStorage.setItem("k8sops_token", state.token);
     await bootAfterLogin();
   } catch (error) {
-    $("#loginError").textContent = error.message;
+    let message = error.message;
+    // 首次部署最常见的问题：.env 改过密码，但数据库里的管理员密码不会自动更新
+    if (message.includes("用户名或密码错误")) {
+      message +=
+        "。请确认 .env 的 ADMIN_USERNAME / ADMIN_PASSWORD；若修改过 .env，可执行 python scripts/reset_admin_password.py 重置已有管理员密码。";
+    }
+    $("#loginError").textContent = message;
   }
 }
 
