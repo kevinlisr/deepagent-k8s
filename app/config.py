@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # 项目根目录（app 目录的上一级），用于定位 .env、skills、data 等资源
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -64,19 +66,40 @@ class Settings(BaseSettings):
     max_parallel_subagents: int = 4  # 预留的并行子代理上限
     offload_threshold_bytes: int = 262_144  # 大结果落盘阈值（约 256KB）
 
-    protected_namespaces: list[str] = Field(
+    # 列表字段默认值。NoDecode 关闭 pydantic-settings 的 JSON 预解析，
+    # 这样 .env 中可以直接写逗号分隔值（如 ALLOWED_ORIGINS=a,b）。
+    # 校验器同时兼容 CSV 和 JSON 数组两种格式。
+    protected_namespaces: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["kube-system", "kube-public", "kube-node-lease"]
     )
-    allowed_origins: list[str] = Field(
+    allowed_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:8000", "http://127.0.0.1:8000"]
     )
 
     @field_validator("allowed_origins", "protected_namespaces", mode="before")
     @classmethod
     def _split_csv(cls, value):
-        """允许环境变量使用逗号分隔的字符串，例如 `ALLOWED_ORIGINS=a,b`。"""
+        """解析列表配置。
+
+        支持两种写法：
+        - `ALLOWED_ORIGINS=http://a,http://b`（逗号分隔，推荐）
+        - `ALLOWED_ORIGINS=["http://a","http://b"]`（JSON 数组）
+        """
+        if value is None:
+            return value
         if isinstance(value, str):
-            return [item.strip() for item in value.split(",") if item.strip()]
+            text = value.strip()
+            # 兼容历史/手工编写的 JSON 数组
+            if text.startswith("["):
+                try:
+                    parsed = json.loads(text)
+                    if isinstance(parsed, list):
+                        return [str(item).strip() for item in parsed if str(item).strip()]
+                except json.JSONDecodeError:
+                    pass
+            return [item.strip() for item in text.split(",") if item.strip()]
+        if isinstance(value, (list, tuple, set)):
+            return [str(item).strip() for item in value if str(item).strip()]
         return value
 
     @property

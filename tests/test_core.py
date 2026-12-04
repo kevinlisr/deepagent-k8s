@@ -251,6 +251,19 @@ def test_typed_kubernetes_objects_use_wire_camel_case() -> None:
     assert data["status"]["conditions"][0]["type"] == "Ready"
 
 
+def test_settings_accepts_csv_and_json_lists(monkeypatch) -> None:
+    """列表配置应同时支持逗号分隔和 JSON 数组，不能被 pydantic-settings 误当 JSON。"""
+    monkeypatch.setenv("ALLOWED_ORIGINS", "http://a:1,http://b:2")
+    monkeypatch.setenv("PROTECTED_NAMESPACES", "kube-system,custom-ns")
+    settings = Settings()
+    assert settings.allowed_origins == ["http://a:1", "http://b:2"]
+    assert settings.protected_namespaces == ["kube-system", "custom-ns"]
+
+    monkeypatch.setenv("ALLOWED_ORIGINS", '["http://x:1","http://y:2"]')
+    settings = Settings()
+    assert settings.allowed_origins == ["http://x:1", "http://y:2"]
+
+
 def test_kubeconfig_cipher_roundtrip() -> None:
     """kubeconfig 加密后应能正确解密，且密文不等于明文。"""
     cipher = KubeconfigCipher(b"1" * 32)
